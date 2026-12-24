@@ -1,6 +1,9 @@
 # Собирает HTML-страницы: python render/pages.py (из папки сайта)
 F='<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">'
 ICO="<link rel=\"icon\" href=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 64'><path d='M26 10C18 0 2 4 2 22c0 12 5 16 7 26 1 8 3 13 7 13 6 0 4-20 10-22z' fill='%231d4fae'/><path d='M30 10C38 0 54 4 54 22c0 12-5 16-7 26-1 8-3 13-7 13-6 0-4-20-10-22z' fill='%235aa5e6'/></svg>\">"
+# загрузка: при первом заходе и при обновлении страницы, но не при возврате с внутренних страниц
+LOAD=''';try{const n=performance.getEntriesByType("navigation")[0];if((!sessionStorage.seen||n&&n.type==="reload")&&!location.hash&&!matchMedia("(prefers-reduced-motion:reduce)").matches)document.documentElement.classList.add("load");sessionStorage.seen=1}catch{}'''
+LD='<div class="ld" aria-hidden="true"><i></i><i></i><b>0</b><canvas></canvas></div>\n'
 def page(f,title,desc,body,foot=' class="pl"'):
     open(f+'.html','w',encoding='utf-8',newline='\n').write(f'''<!DOCTYPE html>
 <html lang="ru">
@@ -13,10 +16,10 @@ def page(f,title,desc,body,foot=' class="pl"'):
 {ICO}
 {F}
 <link rel="stylesheet" href="css/style.css">
-<script>document.documentElement.classList.add("js")</script>
+<script>document.documentElement.classList.add("js"){LOAD if f=="index" else ""}</script>
 </head>
 <body data-page="{f}">
-<header></header>
+{LD if f=="index" else ""}<header></header>
 <main>
 {body}
 </main>

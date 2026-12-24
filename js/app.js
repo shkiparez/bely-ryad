@@ -78,39 +78,84 @@ const count = (e, wait = 0) => { const end = e.textContent, n = +end.replace(/\D
 const show = e => { e.classList.add("in"); if (e.matches("#facts .st")) count($("b", e), 90 * $$("#facts .st").indexOf(e)); if (e.id === "sumtotal") count(e); if (e.matches("dd")) count(e); };
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } }), { rootMargin: "0px 0px -7% 0px" });
 $$(".rv, .st, #sumtotal, #doclist dl div:first-child dd").forEach(e => { if (!e.closest(".hero")) io.observe(e); });
-const first = $$(".hero .rv, .hero .st, .page .rv, .page .st"); setTimeout(() => { document.body.classList.add("go"); first.forEach(show); }, 80);
+const first = $$(".hero .rv, .hero .st, .page .rv, .page .st"); const enter = () => { document.body.classList.add("go"); first.forEach(show); };
+const root = document.documentElement, intro = root.classList.contains("load"); if (!intro) setTimeout(enter, 80);
 
 /* зуб: отрендеренные ракурсы, соседние плавно перетекают друг в друга */
 const cv = $("#t3"), hero = $(".hero"), z = $$(".zoom");
 if (cv) {
   const S = matchMedia("(max-width:820px)").matches ? T3.phone : T3.desk, G = S.parts, N = S.n, x = cv.getContext("2d"), th = $(".tooth"), im = {};
   const PAD = .22, cl = v => Math.max(0, Math.min(1, v)), ease = p => 1 - (1 - p) ** 4, back = p => { const q = p - 1; return 1 + 2.1 * q ** 3 + 1.1 * q * q; };
-  let W = 0, H = 0, d = 1, tx = 0, ty = 0, over = 0, drag = 0, t0 = 0, last = 0, id = 0, vis = true, ready = false;
+  let W = 0, H = 0, d = 1, tx = 0, ty = 0, over = 0, drag = 0, t0 = 0, last = 0, id = 0, vis = true, ready = false, landed = false;
   /* пружина без перелёта: одинаково плавная на экранах 60 и 144 Гц */
   const spring = (v, w) => ({ v, s: 0, to(g, dt) { const e = Math.exp(-w * dt), c = this.v - g, k = (this.s + w * c) * dt; this.v = g + (c + k) * e; this.s = (this.s - w * k) * e; return this.v; } });
   const rx = spring(-.9, 7), mxs = spring(0, 8), mys = spring(0, 8), gp = spring(1, 4.6), an = spring(0, 4), hv = spring(0, 3);
   const size = () => { const w = th.clientWidth, h = th.clientHeight, r = Math.min(2, devicePixelRatio || 1); if (w === W && h === H && r === d) return; W = w; H = h; d = r; cv.width = Math.round(W * (1 + PAD * 2) * d); cv.height = Math.round(H * (1 + PAD * 2) * d); };
   const paint = now => {
     const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now;
-    const t = still ? 9 : (now - t0) / 1000, sc = cl(scrollY / (innerHeight * .8)), sway = still ? 0 : Math.sin(now / 2400) * (.42 - .32 * hv.to(over, dt));
+    const t = still ? 9 : (now - t0) / 1000 + (landed ? 9 : 0), amp = landed ? cl((t - 9) / 1.2) : 1, sc = cl(scrollY / (innerHeight * .8)), sway = still ? 0 : Math.sin(now / 2400) * (.42 - .32 * hv.to(over, dt));
     const r = rx.to(Math.max(-1, Math.min(1, tx * .85 + drag + sway - sc * .7)), dt), mx = mxs.to(tx, dt), my = mys.to(ty, dt);
     const gap = still ? .35 : gp.to(t < .95 ? 1 : .34 - .34 * cl(sc * 1.6), dt), a = still ? 5.5 : an.to((t > .75 ? 5.5 : 0) + tx * 2.5, dt);
     const f = cl((r + 1) / 2) * (N - 1), k0 = Math.min(N - 2, Math.floor(f)), mix = f - k0, s = (.8 + .2 * ease(cl(t / 1.5))) * d;
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
     ["root", "mid", "crown"].forEach((n, i) => {
       const g = G[n], p = cl((t - .12 * (2 - i)) / .7), dir = i - 1; if (!p) return;
-      const y = -dir * gap * .115 * H + (still ? 0 : Math.sin(now / 1500 + i * 1.7) * H * .004) + my * (4 - dir * 5) - dir * (1 - back(p)) * H * .1;
-      const q = (a + (still ? 0 : Math.sin(now / 2100 + i) * .5) - dir * mx * 1.4) * Math.PI / 180, c = Math.cos(q) * s, e = Math.sin(q) * s, ox = -W / 2 - dir * mx * 7, oy = -H / 2 + y + g.top * H;
+      const y = -dir * gap * .115 * H + (still ? 0 : Math.sin(now / 1500 + i * 1.7) * H * .004 * amp) + my * (4 - dir * 5) - dir * (1 - back(p)) * H * .1;
+      const q = (a + (still ? 0 : Math.sin(now / 2100 + i) * .5 * amp) - dir * mx * 1.4) * Math.PI / 180, c = Math.cos(q) * s, e = Math.sin(q) * s, ox = -W / 2 - dir * mx * 7, oy = -H / 2 + y + g.top * H;
       x.setTransform(c, e, -e, c, cv.width / 2, cv.height / 2);
-      const put = (k, al) => { const b = im[n][k]; x.globalAlpha = al; b.sheet ? x.drawImage(b.sheet, b.x, b.y, g.w, g.h, ox, oy, W, g.part * H) : x.drawImage(b, ox, oy, W, g.part * H); };
+      const put = (k, al) => { x.globalAlpha = al; x.drawImage(im[n], k % S.cols * g.w, (k / S.cols | 0) * g.h, g.w, g.h, ox, oy, W, g.part * H); };
       put(k0, ease(p)); if (mix > .01) put(k0 + 1, ease(p) * mix);
     });
-    if (t > 1.5) th.classList.add("pins");
+    if (landed ? t > 9.9 : t > 1.5) th.classList.add("pins");
   };
   const loop = now => { id = 0; paint(now); if (vis && !still) id = requestAnimationFrame(loop); };
-  /* заранее нарезаем листы на кадры, чтобы браузер не распаковывал их на ходу */
-  const load = n => new Promise((ok, no) => { const i = new Image(), g = G[n]; i.onerror = no; i.onload = async () => { const cut = [...Array(N)].map((_, k) => ({ sheet: i, x: k % S.cols * g.w, y: (k / S.cols | 0) * g.h })); try { im[n] = await Promise.all(cut.map(c => createImageBitmap(i, c.x, c.y, g.w, g.h))); } catch { im[n] = cut; } ok(); }; i.src = `img/hero-${n}${S.suf}.webp`; });
-  Promise.all(Object.keys(G).map(load)).then(() => { ready = true; size(); t0 = last = performance.now(); id = requestAnimationFrame(loop); new ResizeObserver(() => { size(); paint(performance.now()); }).observe(th); });
+  /* каждый лист распаковывается один раз и вне основного потока; кадры берём прямо из него */
+  const got = {}, need = {};
+  const load = async (name, key) => {
+    const url = `img/${name}.webp`;
+    try {
+      const r = await fetch(url); if (!r.ok) throw 0; need[key] = +r.headers.get("content-length") || 0; got[key] = 0;
+      const rd = r.body.getReader(), buf = []; for (let c; !(c = await rd.read()).done;) { buf.push(c.value); got[key] += c.value.length; }
+      return await createImageBitmap(new Blob(buf, { type: "image/webp" }));
+    } catch { const i = new Image(); i.src = url; await i.decode(); return i; }
+  };
+  const begin = () => { size(); t0 = last = performance.now(); if (!id) id = requestAnimationFrame(loop); new ResizeObserver(() => { size(); paint(performance.now()); }).observe(th); };
+  const names = Object.keys(G), sheets = () => Promise.all(names.map(n => load(`hero-${n}${S.suf}`, n).then(b => { im[n] = b; }))).then(() => { ready = true; });
+
+  if (!intro) sheets().then(begin, () => {});
+  else {
+    /* загрузка: зуб крутится и опускается вместе с процентами, шторы разъезжаются, зуб встаёт на место и раскрывается */
+    const ld = $(".ld"), sc = $("canvas", ld), num = $("b", ld), y = sc.getContext("2d"), hold = e => e.preventDefault();
+    const keys = e => { if ([" ", "PageDown", "PageUp", "End", "Home", "ArrowDown", "ArrowUp"].includes(e.key)) e.preventDefault(); };
+    history.scrollRestoration = "manual"; scrollTo(0, 0);
+    addEventListener("wheel", hold, { passive: false }); addEventListener("touchmove", hold, { passive: false }); addEventListener("keydown", keys);
+    let spin = null, ang = 0, shown = 0, prev = 0, p0 = 0, go = 0, a0 = 0, y0 = 0, D = 0, warm = false, opened = false, fin = false;
+    const V = 230, FLY = 1400, MIN = 1400, MAX = 10000, start = performance.now();
+    const cell = { w: 0, h: 0 }, fitS = () => { const w = th.clientWidth * SPIN.kw, h = th.clientHeight * SPIN.kh, r = Math.min(2, devicePixelRatio || 1); if (w === cell.w && h === cell.h) return; cell.w = w; cell.h = h; sc.style.width = w + "px"; sc.style.height = h + "px"; sc.width = Math.round(w * r); sc.height = Math.round(h * r); };
+    const draw = deg => { const f = ((deg / 360 * SPIN.n) % SPIN.n + SPIN.n) % SPIN.n, k = Math.floor(f), m = f - k, put = (i, al) => { y.globalAlpha = al; y.drawImage(spin, i % SPIN.cols * SPIN.w, (i / SPIN.cols | 0) * SPIN.h, SPIN.w, SPIN.h, 0, 0, sc.width, sc.height); };
+      y.clearRect(0, 0, sc.width, sc.height); put(k, 1); if (m > .02) put((k + 1) % SPIN.n, m); };
+    const done = () => { if (fin) return; fin = true; for (const [n, f] of [["wheel", hold], ["touchmove", hold], ["keydown", keys]]) removeEventListener(n, f); history.scrollRestoration = "auto";
+      if (ready && spin) { landed = true; rx.v = 0; gp.v = 0; an.v = 0; begin(); paint(performance.now()); sc.remove(); } else { sc.classList.add("off"); if (ready) begin(); else all.then(begin, () => {}); }
+      setTimeout(() => { ld.remove(); root.classList.remove("load"); }, 700); };
+    const tick = now => {
+      const dt = Math.min(50, now - (prev || now)); prev = now; fitS();
+      const sum = o => names.reduce((a, n) => a + (o[n] || 0), 0), real = ready ? 1 : names.every(n => need[n]) ? .97 * sum(got) / sum(need) : 0;
+      const late = now - start > MAX, goal = late ? 1 : Math.min(real, (now - start) / MIN); shown = Math.min(1, shown + Math.min(Math.max(0, goal - shown), dt / 700)); if (goal === 1 && shown > .995) shown = 1;
+      num.textContent = Math.round(shown * 100);
+      if (ready && !warm) { warm = true; size(); landed = true; t0 = last = now; paint(now); landed = false; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); }
+      const b = th.getBoundingClientRect(), ey = b.top + b.height / 2, ex = b.left + b.width / 2, small = Math.min(.46, innerHeight * .34 / cell.h);
+      p0 += (shown - p0) * (1 - Math.exp(-dt / 160)); const yy = innerHeight * (.2 + .26 * p0);
+      if (!go && shown === 1 && p0 > .9) { go = now; a0 = ang; y0 = yy; D = Math.ceil((ang + 330) / 360) * 360 - ang; }
+      let px = innerWidth, sy = yy, k = small; px = document.documentElement.clientWidth / 2;
+      if (!go) ang += V * dt / 1000;
+      else { const p = Math.min(1, (now - go) / FLY), e = p < .5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2, vt = V * FLY / 1000; ang = a0 + vt * (p - 2 * p * p + p ** 3) + D * (3 * p * p - 2 * p ** 3); sy = y0 + (ey - y0) * e; px += (ex - px) * e; k = small + (1 - small) * e;
+        if (p > .26 && !opened) { opened = true; ld.classList.add("open"); setTimeout(enter, 380); }
+        if (p === 1) { if (spin) draw(0); sc.style.transform = `translate(${ex - cell.w / 2}px,${ey - cell.h / 2}px)`; return done(); } }
+      if (spin) draw(ang); sc.style.transform = `translate(${px - cell.w / 2}px,${sy - cell.h / 2}px) scale(${k})`;
+      requestAnimationFrame(tick); };
+    const all = load("spin", "spin").then(b => { spin = b; sc.classList.add("on"); }).catch(() => {}).then(sheets); all.catch(() => {});
+    requestAnimationFrame(tick);
+  }
   new IntersectionObserver(([e]) => { vis = e.isIntersecting; if (vis && ready && !id) { last = performance.now(); id = requestAnimationFrame(loop); } }).observe(hero);
   hero.addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; over = 1; tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1; }, { passive: true });
   hero.addEventListener("pointerleave", () => { tx = ty = over = 0; });
@@ -121,11 +166,14 @@ if (cv) {
 }
 
 /* прокрутка: шапка прячется вниз и возвращается вверх, картинки раскрываются, название плывёт */
-let ly = scrollY, raf = 0;
-const onS = () => { raf = 0; const y = scrollY, m = $("nav").classList.contains("on"); hd.classList.toggle("on", m || y > (hero ? innerHeight * .8 : 30)); hd.classList.toggle("up", !m && y > 160 && y > ly); ly = y; if (still) return;
-  if (g && y < innerHeight) { g.style.translate = `0 ${y * .28}px`; $$(".hero h1, .hero .sub, .hero .side").forEach((e, i) => e.style.translate = `0 ${y * (.1 + i * .04)}px`); }
-  z.forEach(e => { const b = e.getBoundingClientRect(), p = Math.max(0, Math.min(1, (innerHeight - b.top) / (innerHeight * .75))), q = 1 - (1 - p) ** 2; e.style.scale = .72 + .28 * q; e.style.opacity = Math.min(1, .15 + q * 1.3); const i = $("img", e); if (i) i.style.scale = 1.16 - .16 * q; }); };
-addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(onS); }, { passive: true }); addEventListener("resize", onS); onS();
+let ly = scrollY, raf = 0, vh = innerHeight; const flo = g ? $$(".hero h1, .hero .sub, .hero .side") : [], zi = z.map(e => ({ e, i: $("img", e), top: 0, h: 0, p: -1 }));
+const onS = () => { raf = 0; const y = scrollY, m = $("nav").classList.contains("on"); hd.classList.toggle("on", m || y > (hero ? vh * .8 : 30)); hd.classList.toggle("up", !m && y > 160 && y > ly); ly = y; if (still) return;
+  if (g && y < vh) { g.style.translate = `0 ${y * .28}px`; flo.forEach((e, i) => e.style.translate = `0 ${y * (.1 + i * .04)}px`); }
+  zi.forEach(o => { const p = Math.max(0, Math.min(1, (y + vh - o.top) / (vh * .75))); if (p === o.p) return; o.p = p; const q = 1 - (1 - p) ** 2; o.e.style.scale = .72 + .28 * q; o.e.style.opacity = Math.min(1, .15 + q * 1.3); if (o.i) o.i.style.scale = 1.16 - .16 * q; }); };
+/* места картинок запоминаем заранее и обновляем, только если страница изменила высоту */
+const spots = () => { vh = innerHeight; zi.forEach(o => { let t = 0; for (let e = o.e; e; e = e.offsetParent) t += e.offsetTop; o.top = t; o.p = -1; }); onS(); };
+new ResizeObserver(spots).observe(document.body);
+addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(onS); }, { passive: true }); addEventListener("resize", spots); spots();
 
 /* кнопки слегка тянутся к курсору */
 if (!still && matchMedia("(hover:hover)").matches) $$(".btn, .rnd").forEach(b => { b.onpointermove = e => { const q = b.getBoundingClientRect(); b.style.translate = `${(e.clientX - q.x - q.width / 2) * .16}px ${(e.clientY - q.y - q.height / 2) * .28}px`; }; b.onpointerleave = () => b.style.translate = ""; });

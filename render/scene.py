@@ -125,7 +125,9 @@ def cyl(a,b,r,mat,bev=.03,r2=None):
     m=o.modifiers.new('b','BEVEL'); m.width=bev; m.segments=4; m.limit_method='ANGLE'; m.harden_normals=True; return o
 def cube(c,h,mat,bev=.1,r=(0,0,0)):
     bpy.ops.mesh.primitive_cube_add(size=2,location=c); o=bpy.context.object; o.scale=h; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); turn(o,*r); o.data.materials.append(mat); o.data.shade_smooth(); m=o.modifiers.new('b','BEVEL'); m.width=bev; m.segments=6; m.harden_normals=True; return o
-LO,HI=(-1.35,-1.2,-2.55),(1.35,1.2,1.7); V=.014/max(.6,min(SCALE,1))
+import os
+TURN=float(os.environ.get('TURN','0'))  # TURN=360 FR=36: полный оборот для экрана загрузки
+LO,HI=(-1.35,-1.2,-2.55),(1.35,1.2,1.7); V=.014 if TURN else .014/max(.6,min(SCALE,1))
 
 # герой: три части, вид спереди, с поворотами
 def tooth2(P):
@@ -153,7 +155,7 @@ for i,n in enumerate(('hero-crown','hero-mid','hero-root')):
         s=reset(); ice2(); s.render.use_persistent_data=True
         o=mesh(part(i),LO,HI,V,'t',glass((.93,.97,1),.42,(.28,.55,1),1.36),10); cam(s,(0,-12,.1),(0,0,-.42),95,840,1160)
         for f in range(NF):
-            turn(o,3,0,0 if NF==1 else -24+48*f/(NF-1)); shot(s,n if NF==1 else f'{n}-{f:02d}')
+            turn(o,3,0,TURN*f/NF if TURN else 0 if NF==1 else -24+48*f/(NF-1)); shot(s,n if NF==1 else f'{n}-{f:02d}')
 # карточки
 if want('molar'):
     s=reset(); night(); turn(mesh(lambda P:tooth(P,.85,1.1),LO,HI,V,'t',glass(ior=1.4)),8,0,30); cam(s,(0,-10,3),(0,0,-.2),85,900,1100); shot(s,'molar')
